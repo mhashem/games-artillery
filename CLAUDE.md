@@ -8,7 +8,7 @@
 2. **No regressions.** Never delete, skip or loosen a test to get a pass. If a rule of the game changed, change the test and say why in the commit message.
 3. **Clean context.** A separate agent for each issue or feature, another one for review, another one for testing afterwards, another one for issue comments.
 4. **CI is a hard gate for `main`** (`.github/workflows/test.yml`).
-5. No soldiers who attack: the enemy only stands (or drives) there. Keep the game simple and let it grow from stage to stage.
+5. No soldiers who attack. From stage 6 on the enemy has self-propelled guns that shoot back, and a drone; we have no drone. Keep the game simple and let it grow from stage to stage.
 
 ## Definition of done
 
@@ -26,6 +26,7 @@
 | `stages.js` | all numbers: `WP` weapons, `PRICE`, `gain` per level, `TG` targets, `ST` the 20 stages, `TOUGH` |
 | `art.js` | drawings: `ART` weapons, `TA` targets |
 | `game.js` | state, flight, guided missile, targets, air defence, win and lose, `step`, camera, `draw`, map |
+| `foe.js` | guns that shoot back, their drone, moving the battery, cover among the trees, turns |
 | `ui.js` | size of the screen, bar, drags, keys, dialogs, shop, stages |
 | `main.js` | starts it; `__game` for the tests |
 
@@ -36,7 +37,11 @@
 - 1 unit of the field = 100 m on the labels (`UNIT`). Targets start at about 10 km.
 - The dotted line and the shell use the same `drift()`: where the line ends is where the shell lands (the launcher adds scatter `spr`).
 - After a miss the spotter says «قصيرة» or «طويلة» and by how many metres. That is how a player corrects: never remove it.
-- The mortar goes over hills and air defence never touches it; the launcher is for groups and weak on concrete; the guided missile is best on concrete, but air defence shoots it down.
-- A stage is lost only when all ammunition is used and nothing is in the air or about to blow up.
+- The mortar goes over hills and air defence never touches it; the launcher is for groups and weak on concrete; GPS is best on concrete and only for what stands; the camera missile is for armour and for what drives, and can be steered. Air defence shoots at both.
+- The mortar has four sizes (`CAL`) that share one stock of ammunition: a medium shell costs 2, so `shotsOf` is what the player sees.
+- Easy: turns. Medium: turns with a clock. Hard: no turns. Turns exist only while a gun of theirs lives.
+- Only their drone sees us exactly. The sound of our shots gives at most `FO.ear`. Among the trees the drone must be right above.
+- Moving corrects the aim, so that shots still land on the same place.
+- A stage is lost when our battery is destroyed, or when all ammunition is used and nothing is in the air or about to blow up.
 - Every random number of the rules goes through `R()`, so that `seed()` makes a run repeatable. Looks may use `Math.random`.
 - All stages stay open until the owner says otherwise. Old saves (`localStorage`, `rajimat`) must keep loading: `load()` gives every field a default.
