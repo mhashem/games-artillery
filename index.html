@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>راجمات التلال</title>
+<meta name="claude:search" content="لعبة مدفعية 2D بالعربي: هاون وراجمة صواريخ وصاروخ موجّه، واللاعب بيختار الزاوية والقوة ليصيب أهداف على تلال بعيدة. 20 مرحلة وترقيات. A 2D side-view long-range artillery browser game: aim a mortar, a rocket launcher and a guided missile at targets on far hills, correct each shot with the spotter's report, upgrade weapons between 20 stages. Painted hills, wind, destructible buildings.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6e6;--deep:#2a1633;--panel:#38203f;--hot:#ff6b35;--sun:#ffd166;--mint:#5ce0c0;--l:max(10px,env(safe-area-inset-left,0px));--r:max(10px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 16px/1.5 Tajawal,"Segoe UI",Tahoma,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:700 16px/1.2 Tajawal,"Segoe UI",Tahoma,sans-serif;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;margin:0}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* top */
+#top{position:fixed;top:max(8px,env(safe-area-inset-top,0px));left:var(--l);right:var(--r);display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}#top>*{pointer-events:auto}
+.chip{background:#2a1633d9;border-radius:12px;padding:0 12px;height:40px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+#lv{overflow:hidden;text-overflow:ellipsis;display:block;line-height:40px}#gold{color:var(--sun)}#goal svg,#wind svg{width:19px;height:19px;fill:none;stroke:var(--hot);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#wind svg{stroke:#7fe9ff}
+.cn{width:17px;height:17px;flex:none;fill:#ffc933;stroke:#b9791a;stroke-width:1.8}.cn circle+circle{fill:#ffe08a;stroke:#d99a2b;stroke-width:1.3}
+.ic{width:44px;height:40px;border-radius:12px;background:#2a1633d9;flex:none;padding:0;display:grid;place-items:center}.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#sp{flex:1}#map{order:9;flex:0 0 100%;height:86px;border-radius:14px;background:#2a1633d9;cursor:pointer;touch-action:none;box-shadow:inset 0 0 0 1.500px #ffffff1f}
+@media(min-width:900px){#map{order:0;flex:1 1 300px;height:96px;margin-bottom:-56px;align-self:flex-start}#sp{display:none}}
+#tip{position:fixed;left:50%;transform:translateX(-50%);background:#fff6e6;color:#2a1633;border-radius:12px;padding:7px 14px;font-weight:700;width:max-content;max-width:min(92vw,560px);text-align:center;pointer-events:none;top:calc(max(8px,env(safe-area-inset-top,0px)) + 146px)}
+@media(min-width:900px){#tip{top:120px}}
+#big{position:fixed;left:0;right:0;top:32%;white-space:pre-line;text-align:center;font:400 clamp(32px,6vw,56px)/1.1 Lalezar,Tajawal,sans-serif;pointer-events:none;opacity:0;transition:opacity .35s;text-shadow:0 3px 0 #2a1633}
+#steer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bh,150px) + 14px);background:#2a1633d9;border-radius:12px;padding:6px 14px;font-weight:700;color:var(--mint);white-space:nowrap;pointer-events:none}
+/* bottom bar */
+#bot{position:fixed;left:0;right:0;bottom:0;padding:0 var(--r) max(10px,env(safe-area-inset-bottom,0px)) var(--l);display:flex;gap:10px;justify-content:center;align-items:flex-end;pointer-events:none}#bot>*{pointer-events:auto}#hud.dim #bot{pointer-events:none}
+#cards{display:flex;gap:8px}
+.card{position:relative;width:96px;height:78px;border-radius:16px;overflow:hidden;padding:0 0 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:14px;box-shadow:inset 0 0 0 1.500px #ffffff26,0 3px 0 #1a0d20;background:radial-gradient(90% 75% at 50% 26%,color-mix(in srgb,var(--c) 42%,#38203f),#38203f 72%);transition:transform .12s}
+.card canvas{position:absolute;top:4px;left:0;right:0;margin:auto;width:100%;max-width:92px;height:50px;object-fit:contain}.card em{position:absolute;top:5px;right:5px;min-width:22px;padding:0 5px;border-radius:9px;background:#1a0d20d9;font:800 14px/20px Tajawal,sans-serif;color:var(--sun)}.card span{position:relative;text-shadow:0 1px 2px #1a0d20}.card i{position:absolute;bottom:0;right:0;height:4px;background:var(--c)}
+.card.on{box-shadow:inset 0 0 0 3px var(--sun),0 3px 0 #1a0d20;transform:translateY(-3px)}.card.no canvas,.card.no span{opacity:.4}
+#dials{display:flex;gap:8px}.dial{--p:.5;position:relative;display:grid;grid-template-columns:44px 74px 44px;align-items:center;height:78px;border-radius:16px;background:#38203ff2;box-shadow:inset 0 0 0 1.500px #ffffff26,0 3px 0 #1a0d20;overflow:hidden;direction:ltr}
+.dial div{text-align:center;line-height:1.2;font-size:13px;color:#fff6e6b8}.dial div b{display:block;font:800 19px/1.2 Tajawal,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;direction:ltr}.dial button{height:100%;background:none;font-size:27px;color:var(--sun);touch-action:none}.dial button:active{background:#ffffff1f}
+.dial::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--p)*100%);background:var(--sun)}
+#aimT{height:78px;min-width:220px;border-radius:16px;background:#38203ff2;box-shadow:inset 0 0 0 2px var(--mint),0 3px 0 #1a0d20;padding:0 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}#aimT small{font-size:13px;color:#fff6e6b8;font-weight:500}#aimT b{font-size:18px}#aimT bdi{color:var(--mint)}
+#fire{width:112px;height:78px;border-radius:18px;background:linear-gradient(#ff8450,#f2552c);color:#2a0f08;font:400 32px Lalezar,Tajawal,sans-serif;box-shadow:inset 0 0 0 1.500px #ffffff40,0 3px 0 #1a0d20}#fire:active,.card:active{transform:translateY(3px)}#fire.no{background:linear-gradient(#6b3f48,#573340);color:#ffd9c9a6}
+@media(max-width:760px){#bot{display:grid;grid-template-columns:1fr auto;gap:8px}#dials,#aimT{grid-column:1/-1;width:100%}.dial{flex:1;height:60px;grid-template-columns:46px 1fr 46px}#aimT{height:60px;flex-flow:row wrap;gap:0 10px;align-content:center}#aimT small{flex:0 0 100%;line-height:1.2}#aimT b,#aimT bdi{line-height:1.3}.card{flex:1;width:auto;max-width:120px;height:72px}#cards{justify-content:flex-start}#fire{height:72px;width:104px}}
+@media(max-width:560px){#lv{flex:1 1 60px;order:-1}#sp{display:none}.chip{padding:0 9px;font-size:14px;gap:5px;height:36px}#lv{line-height:36px}.ic{width:38px;height:36px;position:relative}.ic::after{content:"";position:absolute;inset:-4px}#top{gap:6px}#snd{display:none}#map{height:78px}#tip{top:calc(max(8px,env(safe-area-inset-top,0px)) + 130px);font-size:15px}}
+@media(max-height:480px) and (min-width:561px){#top{gap:6px}.chip,.ic{height:34px}#lv{line-height:34px;font-size:14px}#map{order:0;flex:1 1 140px;height:62px;margin-bottom:-28px;align-self:flex-start}#sp{display:none}#snd{display:none}#tip{top:78px;font-size:14px;padding:4px 12px}#big{top:36%}
+#bot{display:flex;gap:6px}#dials,#aimT{width:auto}#dials{gap:6px}.dial{height:56px;flex:none;grid-template-columns:44px 58px 44px}.dial div b{font-size:16px}.card{height:56px;width:66px;flex:none;font-size:12.5px;padding-bottom:5px}.card canvas{max-width:62px;height:35px;top:3px}#aimT{height:56px;min-width:190px;padding:0 10px;flex-flow:row wrap;gap:0 10px;align-content:center}#aimT small{flex:0 0 100%;line-height:1.2}#aimT b,#aimT bdi{line-height:1.3}#aimT b{font-size:16px}#fire{height:56px;width:78px;font-size:25px}}
+/* pages over the game */
+.ov{position:fixed;inset:0;overflow:auto;display:grid}#menu{align-items:end;background:linear-gradient(#2a163300 35%,#2a1633e6 85%)}#menu>div{padding:16px max(5vw,18px,var(--r)) max(18px,3vh) max(5vw,18px,var(--l));width:100%;max-width:1240px;margin:auto auto 0}
+#menu h1{font-size:clamp(46px,9vw,92px);text-shadow:0 4px 0 #2a1633}#menu p{margin:2px 0 12px;max-width:44ch;font-size:17px;text-shadow:0 1px 3px #2a1633}
+.go{background:var(--hot);color:#2a0f08;font:400 24px Lalezar,Tajawal,sans-serif;border-radius:14px;padding:12px 30px;min-height:52px}.alt{background:#fff6e62b;border-radius:14px;padding:12px 20px;min-height:52px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#dlg{background:#2a1633b8;place-items:center;padding:12px var(--r) 12px var(--l)}#dlg>div{background:var(--panel);border-radius:22px;padding:18px 20px;width:min(720px,100%);margin:auto}#dlg h2{font-size:34px;margin-inline-end:auto}#dlg p{margin:4px 0 10px}
+#ds{display:flex;gap:4px}#ds svg{width:44px;height:44px;fill:#ffffff2b}#ds svg.f{fill:var(--sun)}#dg{color:var(--sun)}
+#ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:8px 0 14px}#ups button{position:relative;border-radius:16px;padding:6px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;background:radial-gradient(90% 60% at 50% 20%,color-mix(in srgb,var(--c) 40%,#4a2f52),#2f1a38 78%);box-shadow:inset 0 0 0 1.500px #ffd16699}
+#ups canvas{width:104px;height:56px}#ups b{font:400 20px/1 Lalezar,Tajawal,sans-serif}#ups span{font-weight:500;font-size:13.5px;line-height:1.3;min-height:2.6em}#ups u{display:flex;gap:3px;text-decoration:none}#ups s{width:14px;height:5px;border-radius:3px;background:#ffffff33}#ups s.f{background:var(--sun)}#ups strong{display:flex;align-items:center;gap:5px;color:var(--sun);margin-top:auto}
+#ups .poor{box-shadow:inset 0 0 0 1.500px #ffffff1f}#ups .poor strong{color:#fff6e699}#ups .poor canvas{opacity:.7}#ups .full{box-shadow:inset 0 0 0 1.500px #5ce0c080}#ups .full strong{color:var(--mint)}
+@media(max-width:560px){#ups{grid-template-columns:1fr 1fr}.ov .go{padding:12px 22px}}
+@media(max-height:480px){#menu h1{font-size:44px}#menu p{font-size:15px;margin-bottom:8px}#dlg>div{padding:12px 16px}#dlg h2{font-size:26px}#ds svg{width:30px;height:30px}#ups canvas{height:40px;width:74px}#ups span{min-height:0}}
+#stg{background:#2a1633f2;padding:max(14px,2.5vh) max(4vw,14px,var(--r)) max(14px,2.5vh) max(4vw,14px,var(--l))}#stg>div{width:100%;max-width:1100px;margin:0 auto auto}#stg h2{font-size:36px;margin-inline-end:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px;margin:12px 0}#grid button{background:var(--panel);border-radius:14px;padding:9px 12px;text-align:start;min-height:112px;display:flex;flex-direction:column}#grid b{font:400 27px/1 Lalezar,Tajawal,sans-serif}#grid small{color:#fff6e6b8;font-weight:500;font-size:13px}#grid i{margin-top:auto;display:flex;gap:2px}#grid svg{width:16px;height:16px;fill:#ffffff30}#grid svg.f{fill:var(--sun)}#grid .now{background:var(--hot);color:#2a0f08}#grid .now small{color:#2a0f08}#grid .now svg{fill:#2a0f0840}#grid .now svg.f{fill:#fff6e6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="ساحة اللعبة"></canvas>
+<div id="hud" hidden>
+  <div id="top">
+    <div class="chip" id="lv"></div>
+    <div class="chip" id="goal" aria-label="أهداف تدمّرت"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg><bdi></bdi></div>
+    <div class="chip" id="wind" hidden><svg viewBox="0 0 24 24"><path d="M2 12h18M14 6l6 6-6 6"/></svg><bdi></bdi></div>
+    <span id="sp"></span>
+    <canvas id="map" role="img" aria-label="الخريطة: كبوس على مكان لتشوفو"></canvas>
+    <button class="chip" id="gold" aria-label="الذهب والمتجر"><svg class="cn" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi>0</bdi></button>
+    <button class="ic" id="snd" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wav" d="M17 9q2 3 0 6M19.500 6.500q4 5.500 0 11"/></svg></button>
+    <button class="ic" id="pz" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="big" aria-live="polite"></div><div id="tip" role="status" hidden></div><div id="steer" hidden>ضلّك كابس لتسوق الصاروخ</div>
+  <div id="bot">
+    <div id="dials">
+      <div class="dial"><button data-a="-1" data-v="0" aria-label="زاوية أقل">−</button><div>الزاوية<b id="angN"></b></div><button data-a="1" data-v="0" aria-label="زاوية أكتر">+</button></div>
+      <div class="dial"><button data-a="0" data-v="-1" aria-label="قوة أقل">−</button><div>القوة<b id="powN"></b></div><button data-a="0" data-v="1" aria-label="قوة أكتر">+</button></div>
+    </div>
+    <button id="aimT" hidden><small>كبوس لتغيّر الهدف</small><b></b><bdi></bdi></button>
+    <div id="cards"></div>
+    <button id="fire">نار</button>
+  </div>
+</div>
+<div class="ov" id="menu"><div><h1>راجمات التلال</h1><p>العدو متحصّن على تلال بعيدة. اختار الزاوية والقوة، وشوف وين نزلت القذيفة، وصحّح لتصيب.</p><div class="row"><button class="go" id="play">يلّا نلعب</button><button class="alt" id="all">المراحل</button><button class="alt" id="shop">المتجر</button></div></div></div>
+<div class="ov" id="dlg" role="dialog" aria-labelledby="dt" hidden><div>
+  <div class="row"><h2 id="dt"></h2><div id="ds"></div><div class="chip" id="dg"><svg class="cn" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><circle cx="10" cy="10" r="5.500"/></svg><bdi></bdi></div></div><p id="dp"></p><div id="ups"></div>
+  <div class="row"><button class="go" id="go"></button><button class="alt" id="re">من جديد</button><button class="alt" id="sg">المراحل</button></div></div></div>
+<div class="ov" id="stg" hidden><div><div class="row"><h2>المراحل</h2><button class="alt" id="new">ابدأ من الصفر</button><button class="alt" id="back">رجوع</button></div><div id="grid"></div></div></div>
+<script src="planck.min.js"></script>
+<script src="engine.js"></script>
+<script src="stages.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
