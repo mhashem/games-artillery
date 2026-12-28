@@ -24,23 +24,23 @@ function hud() {
   const n = left().length; put($('goal').querySelector('bdi'), `${tgs.length - n}/${tgs.length}`);
   document.querySelectorAll('#cards .card').forEach(b => { const k = b.dataset.w; b.classList.toggle('on', k === sel); b.setAttribute('aria-pressed', k === sel); b.classList.toggle('no', !(ammo[k] > 0)); put(b.querySelector('em'), ammo[k]); b.querySelector('i').style.width = cl(1 - cool[k] / WP[k].load, 0, 1) * 100 + '%'; });
   const gd = sel === 'guided', A = aim[sel]; $('dials').hidden = gd; $('aimT').hidden = !gd; if (gd) { const e = aimAt(); put($('aimT').querySelector('b'), e ? e.n : '-'); put($('aimT').querySelector('bdi'), e ? km(e.x - WP.guided.x) : ''); } else { const q = WP[sel]; put($('angN'), A.a.toFixed(1) + '°'); put($('powN'), pct(sel, A.v).toFixed(1) + '%'); $('angN').parentNode.style.setProperty('--p', (A.a - q.ang[0]) / (q.ang[1] - q.ang[0])); $('powN').parentNode.style.setProperty('--p', pct(sel, A.v) / 100); }
-  $('fire').classList.toggle('no', state === 'won' || state === 'lost' || !!endT || !!sal || cool[sel] > 0 || !(ammo[sel] > 0)); const steer = follow?.k === 'guided'; $('steer').hidden = !steer || follow.hand || state !== 'play';
+  $('fire').classList.toggle('no', state === 'won' || state === 'lost' || !!endT || !!sal || cool[sel] > 0 || !(ammo[sel] > 0)); const steer = follow?.k === 'guided'; $('steer').hidden = !steer || follow.hand || follow.t > 3 || tipT > 0 || state !== 'play';
 }
 const pct = (k, v) => (v - WP[k].v[0]) / (WP[k].v[1] - WP[k].v[0]) * 100;
 function choose(k) { if (!has(k)) return; sel = k; lookX = null; back(); hud(); sfx.tick(); }
-function back() { if (!follow) hold = 0; }                       // the player wants to aim again: the camera comes home
+function back() { if (!follow) { hold = 0; away = true; } }                       // the player wants to aim again: the camera comes home
 function turn(da, dv) { if (sel === 'guided') return; const A = aim[sel], q = WP[sel]; A.a = Math.round(cl(A.a + da, ...q.ang) * 100) / 100; A.v = Math.round(cl(A.v + dv, ...q.v) * 1000) / 1000; lookX = null; back(); hud(); }
 function nextLock(d = 1) { const l = left(); if (!l.length) return; lock = l[(l.indexOf(aimAt()) + d + l.length) % l.length]; lookX = lock.x; hud(); sfx.tick(); }
 
 /* ---------- fingers, mouse, keys ---------- */
 cv.addEventListener('pointerdown', e => {
-  if (ptr.on) return; audio(); if (state === 'intro') { skipIntro(); return; } if (state !== 'play') return; try { cv.setPointerCapture(e.pointerId); } catch {} ptr = {on: true, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, drag: false, moved: 0};
+  if (ptr.on || e.button) return; audio(); if (state === 'intro') { skipIntro(); return; } if (state !== 'play') return; try { cv.setPointerCapture(e.pointerId); } catch {} ptr = {on: true, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, drag: false, moved: 0, fly: !!follow};
 });
 cv.addEventListener('pointermove', e => {
-  if (!ptr.on || e.pointerId !== ptr.id) return; const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY; ptr.moved += Math.hypot(dx, dy); if (follow) return;
+  if (!ptr.on || e.pointerId !== ptr.id) return; const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY; ptr.moved += Math.hypot(dx, dy); if (follow || ptr.fly) return;
   if (!ptr.drag && ptr.moved > 8) ptr.drag = true; if (!ptr.drag) return; const f = d => d * (.35 + Math.min(1.5, Math.abs(d) / 8)), q = WP[sel]; turn(-f(dy) * .11, f(dx) * .055);   // slow finger = fine, fast finger = far
 });
-function lift(e) { if (!ptr.on || e.pointerId !== ptr.id) return; const p = ptr; ptr = {on: false}; if (p.drag || p.moved > 8 || follow || e.type === 'pointercancel') return; const x = wX(e.clientX), y = wY(e.clientY), t = left().find(t => Math.abs(t.x - x) < t.w / 2 + 1.5 && y > t.y - 2 && y < t.y + t.h + 2); if (t && has('guided')) { lock = t; sel = 'guided'; hud(); sfx.tick(); } }
+function lift(e) { if (!ptr.on || e.pointerId !== ptr.id) return; const p = ptr; ptr = {on: false}; if (p.drag || p.fly || p.moved > 8 || follow || e.type === 'pointercancel') return; const x = wX(e.clientX), y = wY(e.clientY), t = left().find(t => Math.abs(t.x - x) < t.w / 2 + 1.5 && y > t.y - 2 && y < t.y + t.h + 2); if (t && ammo.guided > 0) { lock = t; sel = 'guided'; hud(); sfx.tick(); } }
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 $('map').addEventListener('pointerdown', e => { audio(); if (state === 'intro') skipIntro(); if (state !== 'play' || follow) return; const r = $('map').getBoundingClientRect(), x = mapW(e.clientX - r.left); hold = 0; if (x < 32) { lookX = null; return; } lookX = x; const t = left().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (t && Math.abs(t.x - x) < LEN * .03) { lookX = t.x; if (sel === 'guided') lock = t; } hud(); });
 const rep1 = {t: 0};
@@ -48,13 +48,15 @@ function press(b) { const go = n => { const f = n > 12 ? 5 : n > 4 ? 2 : 1; turn
 const unpress = () => clearInterval(rep1.t);
 $('dials').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { audio(); if (state === 'intro') skipIntro(); if (state === 'play') press(b); } }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, unpress);
 $('dials').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0 && state === 'play') { press(b); unpress(); } });   // Enter or a screen reader
-$('cards').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { audio(); if (state === 'intro') skipIntro(); if (state === 'play') choose(b.dataset.w); } };
-$('aimT').onclick = () => { if (state === 'play' && !follow) { hold = 0; nextLock(); } }; $('fire').onclick = () => { audio(); fire(); };
+/* on touch-down, not on click: a browser sends no click for a second finger, and one hand aims while the other fires. Keys and screen readers still send a click with detail 0 */
+const onPress = (i, f) => { $(i).addEventListener('pointerdown', e => { if (!e.button) f(e); }); $(i).addEventListener('click', e => { if (!e.detail) f(e); }); };
+onPress('cards', e => { const b = e.target.closest('[data-w]'); if (b) { audio(); if (state === 'intro') skipIntro(); if (state === 'play') choose(b.dataset.w); } });
+onPress('aimT', () => { if (state === 'play' && !follow) { hold = 0; nextLock(); } }); onPress('fire', () => { audio(); fire(); });
 $('pz').onclick = () => pause(); $('gold').onclick = () => pause();
-$('snd').onclick = () => { muted = own.mute = !muted; if (master) master.gain.value = muted ? 0 : .5; store.set(); sound(); };
-function sound() { $('wav').style.display = muted ? 'none' : ''; $('snd').setAttribute('aria-pressed', !muted); }
+$('snd').onclick = $('snd2').onclick = () => { muted = own.mute = !muted; if (master) master.gain.value = muted ? 0 : .5; store.set(); sound(); };
+function sound() { $('wav').style.display = muted ? 'none' : ''; $('snd').setAttribute('aria-pressed', !muted); put($('snd2'), muted ? 'شغّل الصوت' : 'طفّي الصوت'); }
 addEventListener('keydown', e => {
-  const k = e.code; if (k === 'Escape' || k === 'KeyP') { if (state === 'pause') resume(); else pause(); return; } if (state !== 'play' && state !== 'intro') return; const D = {ArrowUp: [.1, 0], ArrowDown: [-.1, 0], ArrowRight: [0, .001], ArrowLeft: [0, -.001]}[k];
+  const k = e.code; if (k === 'Escape' || k === 'KeyP') { if (e.repeat) return; if (state === 'pause') resume(); else pause(); return; } if (state !== 'play' && state !== 'intro') return; const D = {ArrowUp: [.1, 0], ArrowDown: [-.1, 0], ArrowRight: [0, .001], ArrowLeft: [0, -.001]}[k];
   if (D) { e.preventDefault(); if (state === 'intro') skipIntro(); const f = e.shiftKey ? 10 : e.repeat ? 3 : 1; if (sel === 'guided') { if (!e.repeat) nextLock(D[0] + D[1] > 0 ? 1 : -1); } else turn(D[0] * f, D[1] * f * (WP[sel].v[1] - WP[sel].v[0])); }
   else if (k === 'Space') { e.preventDefault(); if (!e.repeat) { audio(); fire(); } } else if (/^Digit[123]$/.test(k)) choose(WK[+k[5] - 1]);
 });
@@ -67,7 +69,7 @@ function dialog(m, st) {
   mode = m; dlgAt = performance.now(); $('hud').classList.toggle('dim', true); const last = level === ST.length;
   put($('dt'), {won: last ? 'خلّصت كل المراحل!' : 'تدمّر الهدف!', lost: 'خلصت الذخيرة', pause: 'استراحة', shop: 'المتجر'}[m]);
   put($('dp'), {won: `ربحت ${stat.pay} ذهب` + (st < 3 ? '. وفّر ذخيرة أكتر لتاخد 3 نجوم' : ''), lost: `باقي ${left().length} من ${tgs.length} أهداف. قوّي سلاحك أو جرّب مرة تانية`, pause: `${level}. ${M.n}`, shop: 'كل ترقية بتبيّن عالسلاح'}[m]);
-  $('ds').hidden = m !== 'won'; $('ds').innerHTML = m === 'won' ? stars(st) : ''; put($('go'), {won: last ? 'المراحل' : 'المرحلة الجاية', lost: 'من جديد', pause: 'كمّل', shop: 'رجوع'}[m]); $('re').hidden = m === 'lost' || m === 'shop'; $('sg').hidden = m === 'shop'; shop(); $('dlg').hidden = false; $('dlg').scrollTop = 0;
+  $('ds').hidden = m !== 'won'; $('ds').innerHTML = m === 'won' ? stars(st) : ''; put($('go'), {won: last ? 'المراحل' : 'المرحلة الجاية', lost: 'من جديد', pause: 'كمّل', shop: 'رجوع'}[m]); $('re').hidden = m === 'lost' || m === 'shop'; $('sg').hidden = m === 'shop'; $('snd2').hidden = m !== 'pause' && m !== 'shop'; shop(); $('dlg').hidden = false; $('dlg').scrollTop = 0;
 }
 const price = k => k === 'eye' ? PRICE.eye[own.eye] : PRICE.gun[own[k] - 1], topLv = k => k === 'eye' ? EYEMAX : LVMAX;
 function gives(k) {
@@ -90,9 +92,9 @@ function pause() { if (state !== 'play' && state !== 'intro') return; was = stat
 function resume() { if (state !== 'pause') return; $('dlg').hidden = true; state = was; hud(); }
 function menu() { hideAll(); $('hud').hidden = true; if (state !== 'menu') build(own.max); state = 'menu'; $('menu').hidden = false; put($('play'), own.max > 1 || own.stars[1] ? `كمّل: ${ST[own.max - 1].n}` : 'يلّا نلعب'); }
 function stages() {
-  hideAll(); $('hud').hidden = true; if (state !== 'menu') build(own.max); state = 'menu'; sure = false; put($('new'), 'ابدأ من الصفر'); $('stg').hidden = false;
+  hideAll(); $('hud').hidden = true; if (state !== 'menu') build(own.max); state = 'menu'; sure = false; dlgAt = performance.now(); put($('new'), 'ابدأ من الصفر'); $('stg').hidden = false;
   $('grid').innerHTML = ST.map((m, i) => `<button data-l="${i + 1}" class="${i + 1 === own.max ? 'now' : ''}"><b>${i + 1}</b><span>${m.n}</span><small>${km(Math.max(...m.t.map(t => t[1])) - 10)}</small><i aria-label="${own.stars[i + 1] || 0} نجوم">${stars(own.stars[i + 1] || 0)}</i></button>`).join('');
 }
-$('grid').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { audio(); start(+b.dataset.l); } };
+$('grid').onclick = e => { const b = e.target.closest('[data-l]'); if (b && early()) { audio(); start(+b.dataset.l); } };
 $('play').onclick = () => { audio(); start(own.max); }; $('all').onclick = stages; $('back').onclick = menu; $('shop').onclick = () => { $('menu').hidden = true; dialog('shop'); };
-$('new').onclick = () => { if (!sure) { sure = true; put($('new'), 'أكيد؟ بيروح كل شي'); return; } const m = own.mute; own = fresh(); own.mute = m; store.set(); stages(); };
+$('new').onclick = () => { if (!early()) return; if (!sure) { sure = true; dlgAt = performance.now() + 300; put($('new'), 'أكيد؟ بيروح كل شي'); return; } const m = own.mute; own = fresh(); own.mute = m; store.set(); stages(); };

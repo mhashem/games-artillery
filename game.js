@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- state ---------- */
 let state = 'menu', level = 1, M = ST[0], tgs = [], shots = [], tracers = [], sal = null, sel = 'mortar', ammo = {}, full = {}, cool = {}, kick = {}, endT = 0, idle = 0, lock = null, sum = 0, intro = 0;
+let away = false;                                                // the player went back to aiming: only a guided missile takes the view again
 let follow = null, hold = 0, holdAt = [0, 0], lookX = null, trail = {}, aim = {}, stat = {}, ptr = {on: false}, tipT = 0, bigT = 0, rep = 0, preview = null, preKey = '';
 const fresh = () => ({mortar: 1, rocket: 1, guided: 1, eye: 0, gold: 0, max: 1, stars: {}, mute: false}); let own = fresh();
 const store = {get() { try { return JSON.parse(localStorage.getItem('rajimat') || 'null'); } catch { return null; } }, set() { try { localStorage.setItem('rajimat', JSON.stringify(own)); } catch {} }};
@@ -24,20 +25,21 @@ function fly(k, a, v) {                                          // where a shot
 function fire() {
   if (state === 'intro') skipIntro(); if (state !== 'play' || endT || cool[sel] > 0 || sal) return false;
   if (!(ammo[sel] > 0)) { tip('خلصت ذخيرة ' + WP[sel].n, 1.6); return false; }
-  const k = sel, q = spec(k), A = {...aim[k]}, gr = {k, n: q.n, left: q.n, sum: 0, cnt: 0, hits: 0}; ammo[k]--; cool[k] = q.load; lookX = null; ptr.on = false; sum += WP[k].w; stat.shots++; idle = 0; trail[k] = [];
-  if (k === 'rocket') { sal = {left: q.n, w: 0, A, q, gr, T: fly(k, A.a, A.v).t}; hold = 0; follow = null; }
+  const k = sel, q = spec(k), A = {...aim[k]}, gr = {k, n: q.n, left: q.n, sum: 0, cnt: 0, hits: 0}; ammo[k]--; cool[k] = q.load; lookX = null; ptr.on = false; away = false; sum += WP[k].w; stat.shots++; idle = 0; trail[k] = [];
+  if (k === 'rocket') { sal = {left: q.n, w: 0, A, q, gr, T: fly(k, A.a, A.v).t}; if (follow?.k !== 'guided') { hold = 0; follow = null; } }
   else shoot(k, A, q, gr, 0);
   if (k === 'mortar' && own.mortar > 2) kick.m2 = 1; hud(true); return true;
 }
 function shoot(k, A, q, gr, dx) {
   const m = muzzle(k, A.a), v = A.v * (1 + rr(-q.spr, q.spr)), o = {k, x: m.x + dx, y: m.y, vx: Math.cos(rad(A.a)) * v, vy: Math.sin(rad(A.a)) * v, t: 0, q, gr, trail: [], best: -99};
   if (dx) o.vx -= dx / sal.T; if (k === 'guided') { o.sp = 14; o.dir = rad(A.a); o.e = aimAt(); }
-  shots.push(o); kick[k] = 1; if (!follow) { follow = o; hold = 0; } P('flash', o.x, o.y, 0, 0, .08, k === 'mortar' ? 1.4 : 1); for (let i = 0; i < 5; i++) P('smoke', k === 'mortar' ? o.x : WP[k].x + dx - 2.4 + rr(-.4, .4), k === 'mortar' ? o.y : .6, rr(-3, -.5), rr(.3, 1.6), rr(.6, 1.2), .6); k === 'mortar' ? sfx.thump() : sfx.rocket(); return o;
+  if (trail[k] && !trail[k].own) trail[k].own = o; shots.push(o); kick[k] = 1; if (!follow) { follow = o; hold = 0; } P('flash', o.x, o.y, 0, 0, .08, k === 'mortar' ? 1.4 : 1); for (let i = 0; i < 5; i++) P('smoke', k === 'mortar' ? o.x : WP[k].x + dx - 2.4 + rr(-.4, .4), k === 'mortar' ? o.y : .6, rr(-3, -.5), rr(.3, 1.6), rr(.6, 1.2), .6); k === 'mortar' ? sfx.thump() : sfx.rocket(); return o;
 }
 const mid = e => [e.x, e.y + e.h * (e.hq ? .35 : .5)], aimAt = () => lock && !lock.dead ? lock : left()[0] || null;
+const nearest = o => left().sort((a, b) => cost(o, a) - cost(o, b))[0] || null, cost = (o, e) => Math.abs(e.x - o.x) + ((e.x - o.x) * o.vx < 0 ? 120 : 0);   // its target is gone in flight: the closest one, rather ahead than behind
 function guide(o, dt) {                                          // the guided missile: climbs over the hills, dives on its target, or goes where the finger is
   if (o.t > WP.guided.life) { drift(o, dt); return; }
-  if (o.e?.dead) o.e = aimAt(); let want = o.dir; o.hand = ptr.on && follow === o;
+  if (o.e?.dead) o.e = nearest(o); let want = o.dir; o.hand = ptr.on && follow === o;
   if (o.hand) want = Math.atan2(wY(ptr.y) - o.y, wX(ptr.x) - o.x);
   else if (o.e) { const [x, y] = mid(o.e), dx = x - o.x, dy = y - o.y, hi = topOf(o.x, cl(x, o.x - 45, o.x + 45)) + 17; if (o.t < .5) want = o.dir; else if (Math.abs(dx) < Math.max(12, -dy * .62 + 9) && o.y > y) o.dive = 1, want = Math.atan2(dy, dx); else o.dive = 0, want = Math.atan2(cl((hi - o.y) * .09, -1, 1.6), Math.sign(dx)); }
   let d = want - o.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); o.dir += cl(d, -o.q.turn * dt, o.q.turn * dt); o.sp = Math.min(44, o.sp + 26 * dt); if (o.dive || o.hand) o.sp = Math.min(o.sp, 34);
@@ -50,7 +52,7 @@ function strike(x0, y0, x1, y1) {                                // what a shell
 }
 function stepShot(o, dt) {
   const x = o.x, y = o.y; o.k === 'guided' ? guide(o, dt) : drift(o, dt); if (o.y > gyAt(o.x)) { if (!o.trail.length || Math.hypot(o.x - o.trail[o.trail.length - 1][0], o.y - o.trail[o.trail.length - 1][1]) > 1.2) o.trail.push([o.x, o.y]); if (o.trail.length > 26) o.trail.shift(); }
-  if (o.gr.left === o.gr.n && trail[o.k] && (!trail[o.k].length || o.x - trail[o.k][trail[o.k].length - 1][0] > 1.5) && trail[o.k].own !== 0 && (trail[o.k].own ??= o) === o) trail[o.k].push([o.x, o.y]);
+  if (trail[o.k]?.own === o && (!trail[o.k].length || o.x - trail[o.k][trail[o.k].length - 1][0] > 1.5)) trail[o.k].push([o.x, o.y]);
   const p = strike(x, y, o.x, o.y); if (p) return burst(o, p[0], p[1]); if (o.x > LEN + 60 || o.x < -30 || o.t > 40) gone(o, true);
 }
 function burst(o, x, y) { const n = blast(x, y, o.q.rad, o.q.pow, o.q.vm); o.gr.hits += n; o.gr.sum += x; o.gr.cnt++; gone(o); holdAt = [x, y]; }
@@ -121,7 +123,8 @@ const speedUp = () => state === 'play' && shots.length && !ptr.on && follow && f
 let acc = 0, hudT = 0, last = 0;
 function tick(dt) {
   if (state !== 'pause') { slow -= dt; acc += dt * (slow > 0 ? .4 : speedUp()); while (acc >= DT) { acc -= DT; step(DT); } }
-  shake = Math.max(0, shake - dt * 2.2); hold -= dt; moveCam(dt); if (tipT > 0 && (tipT -= dt) <= 0) $('tip').hidden = true; if (bigT > 0 && (bigT -= dt) <= 0) $('big').style.opacity = 0; if ((hudT -= dt) < 0) { hudT = .1; hud(); }
+  if ((hudT -= dt) < 0) { hudT = .1; hud(); } if (state === 'pause') return;   // the words of the spotter and the view wait too
+  shake = Math.max(0, shake - dt * 2.2); hold -= dt; if (!follow && shots.length && state === 'play' && lookX === null && (hold <= 0 || shots.some(o => o.k === 'guided')) && !(ptr.on && ptr.drag)) follow = shots.find(o => o.k === 'guided') || (away ? null : shots[0]); moveCam(dt); if (tipT > 0 && (tipT -= dt) <= 0) $('tip').hidden = true; if (bigT > 0 && (bigT -= dt) <= 0) $('big').style.opacity = 0;
 }
 function moveCam(dt) {
   let x, y, z = 1, sp = 3.5; const rest = () => { z = 1; x = -9 + W / s / 2; y = restY(1); if (W / s > 60) x = 18; };
