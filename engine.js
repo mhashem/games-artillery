@@ -57,7 +57,7 @@ const topOf = (a, b) => { let m = -99; for (let x = Math.min(a, b); x <= Math.ma
 
 /* ---------- physics world ---------- */
 function newWorld() {
-  world = new pl.World({gravity: V(0, -GR)}); const b = world.createBody(), pts = []; for (let x = -30; x <= LEN + 60; x += 2) pts.push(V(x, gyAt(x)));
+  world = new pl.World({gravity: V(0, -GR)}); const b = world.createBody(), pts = []; for (let x = -100; x <= LEN + 60; x += 2) pts.push(V(x, gyAt(x)));
   b.createFixture({shape: new pl.Chain(pts), friction: .8, filterCategoryBits: GROUND, filterMaskBits: 0xffff}); b.k = {ground: 1};
 }
 function block(h, c, r, type, hp) {

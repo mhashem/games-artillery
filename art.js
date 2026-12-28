@@ -10,11 +10,12 @@ function cab(c, K, C, t) {                                       // front of a t
   for (const x of [-1.05, -.4, 1]) wheelA(c, x, .28);
 }
 const ART = {
-  mortar(c, a, kick, t) {
+  mortar(c, a, kick, t, full, z = 1) {                           // z = size, from CAL
+    c.save(); c.scale(Math.sqrt(z), Math.sqrt(z));
     disc(c, '#00000040', 0, 0, 1.4, .12); const x = -1; line(c, '#3d5a63', .2, x - .1, .08, x, .55, x + .12, .08); rnd(c, '#5b8a90', x - .17, .5, .36, .5, .1); disc(c, '#e0a57e', x, 1.14, .15); c.fillStyle = '#dff5ef'; c.beginPath(); c.arc(x, 1.17, .2, 0, 3.14); c.fill();
     rnd(c, INK, -.6, 0, 1, .16, .06); line(c, INK, .1, .15, 1.2, .75, .05); line(c, INK, .1, .15, 1.2, .5, .05);
-    const w = .26 + t * .05, l = 1.35; c.save(); c.translate(0, .3); c.rotate(a); c.translate(-kick * .35, 0); rnd(c, INK, -.1, -w / 2 - .06, l + .16, w + .12, .08); rnd(c, '#dfe6ec', -.05, -w / 2, l + .06, w, .06); rect(c, '#93a3b5', -.05, -w / 2, l + .06, w * .35); rect(c, WP.mortar.c, l * .55, -w / 2, .2, w);
-    if (t > 1) rect(c, '#8494ab', l * .85, -w / 2 - .06, .16, w + .12); if (t > 2) { rect(c, '#ffd166', l * .3, -w / 2 - .06, .14, w + .12); rect(c, '#ffd166', l * .85, -w / 2 - .06, .16, w + .12); } c.restore(); disc(c, INK, 0, .3, .17);
+    const w = (.26 + t * .05) * Math.sqrt(z), l = 1.35; c.save(); c.translate(0, .3); c.rotate(a); c.translate(-kick * .35, 0); rnd(c, INK, -.1, -w / 2 - .06, l + .16, w + .12, .08); rnd(c, '#dfe6ec', -.05, -w / 2, l + .06, w, .06); rect(c, '#93a3b5', -.05, -w / 2, l + .06, w * .35); rect(c, WP.mortar.c, l * .55, -w / 2, .2, w);
+    if (t > 1) rect(c, '#8494ab', l * .85, -w / 2 - .06, .16, w + .12); if (t > 2) { rect(c, '#ffd166', l * .3, -w / 2 - .06, .14, w + .12); rect(c, '#ffd166', l * .85, -w / 2 - .06, .16, w + .12); } c.restore(); disc(c, INK, 0, .3, .17); c.restore();
   },
   rocket(c, a, kick, t, full = true) {
     const K = ['', '#5b8a90', '#5f7f7a', '#5d6b80'][t], C = WP.rocket.c; disc(c, '#00000040', 0, 0, 1.6, .12); cab(c, K, C, t);
@@ -26,15 +27,20 @@ const ART = {
     const K = ['', '#4f7f78', '#4a6f7c', '#4d5a78'][t], C = WP.guided.c; disc(c, '#00000040', 0, 0, 1.6, .12); cab(c, K, C, t);
     poly(c, INK, -1.1, .6, -.3, .6, -.6, 1.1, -1, 1.1); c.save(); c.translate(-.85, .95); c.rotate(a); c.translate(-kick * .2, 0); line(c, INK, .2, -.5, -.2, 1.5, -.2); line(c, '#8494ab', .09, -.45, -.2, 1.45, -.2); if (full) { c.translate(.55, .06); missile(c, t); } c.restore();
     line(c, INK, .08, .15, .6, .15, 1.9); c.save(); c.translate(.15, 1.95); c.rotate(.5); poly(c, INK, -.05, -.4, .3, 0, -.05, .4); disc(c, C, .22, 0, .08); c.restore();
+  },
+  gps(c, a, kick, t, full = true) {                              // a truck with two big tubes and a satellite dish
+    const K = ['', '#56708f', '#4f6786', '#46597a'][t], C = WP.gps.c; disc(c, '#00000040', 0, 0, 1.6, .12); cab(c, K, C, t); poly(c, INK, -1, .6, -.3, .6, -.5, 1.05, -.85, 1.05); c.save(); c.translate(-.7, .95); c.rotate(a); c.translate(-kick * .2, 0); rnd(c, INK, -.72, -.5, 2.15, 1, .1); rnd(c, K, -.66, -.44, 2.03, .88, .08);
+    for (const y of [-.4, .03]) { rnd(c, '#dfe6ec', -.58, y, 1.95, .37, .06); disc(c, INK, 1.38, y + .185, .06, .16); if (full) poly(c, C, 1.34, y + .06, 1.66, y + .185, 1.34, y + .31); } rect(c, C, -.1, -.44, .18, .88); if (t > 1) rect(c, t > 2 ? '#ffd166' : '#8494ab', .8, -.48, .13, .96); c.restore();
+    line(c, INK, .07, .42, 1.4, .42, 1.95); c.fillStyle = INK; c.beginPath(); c.arc(.42, 2.15, .3, 3.3, 6.1); c.fill(); disc(c, C, .42, 2.2, .07);
   }};
-function missile(c, t) {                                         // nose to the right, 2 m long
-  poly(c, '#d8344a', -.95, .1, -.6, .1, -.95, .42); poly(c, '#d8344a', -.95, -.1, -.6, -.1, -.95, -.42); rnd(c, INK, -1, -.2, 1.75, .4, .1); rnd(c, '#fff6e6', -.95, -.14, 1.65, .28, .07); rect(c, '#c9bdb0', -.95, -.14, 1.65, .09); poly(c, INK, .68, .2, 1.18, 0, .68, -.2); poly(c, WP.guided.c, .7, .13, 1.05, 0, .7, -.13); if (t > 1) rect(c, '#ffd166', .1, -.14, .14, .28); if (t > 2) rect(c, '#ffd166', -.2, -.14, .14, .28);
+function missile(c, t, C = WP.guided.c) {                                         // nose to the right, 2 m long
+  poly(c, '#d8344a', -.95, .1, -.6, .1, -.95, .42); poly(c, '#d8344a', -.95, -.1, -.6, -.1, -.95, -.42); rnd(c, INK, -1, -.2, 1.75, .4, .1); rnd(c, '#fff6e6', -.95, -.14, 1.65, .28, .07); rect(c, '#c9bdb0', -.95, -.14, 1.65, .09); poly(c, INK, .68, .2, 1.18, 0, .68, -.2); poly(c, C, .7, .13, 1.05, 0, .7, -.13); if (t > 1) rect(c, '#ffd166', .1, -.14, .14, .28); if (t > 2) rect(c, '#ffd166', -.2, -.14, .14, .28);
 }
 function drawShot(q) {
   const n = Math.hypot(q.vx, q.vy) || 1, u = q.vx / n, w = q.vy / n, big = 1 + .5 / cam.z, L = q.trail; 
   for (let i = 1; i < L.length; i++) { g.globalAlpha = i / L.length * .6; line(g, i > L.length - 4 ? '#ffb347' : '#fff1e2', (q.k === 'rocket' ? .22 : .3) * big * (.4 + .6 * i / L.length), L[i - 1][0], L[i - 1][1], L[i][0], L[i][1]); } g.globalAlpha = 1;
-  g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(w, u)); g.scale(big, big); if (q.k === 'guided') { disc(g, '#ffb347', -1.15, 0, .4 + Math.random() * .2, .14); missile(g, look3(own.guided)); }
-  else if (q.k === 'mortar') { poly(g, INK, -.75, .24, -.35, .05, -.35, -.05, -.75, -.24); disc(g, INK, .05, 0, .5, .24); disc(g, WP.mortar.c, .08, .02, .38, .15); }
+  g.save(); g.translate(q.x, q.y); g.rotate(Math.atan2(w, u)); g.scale(big, big); if (isG(q.k)) { disc(g, '#ffb347', -1.15, 0, .4 + Math.random() * .2, .14); missile(g, look3(own[q.k]), WP[q.k].c); }
+  else if (q.k === 'mortar') { poly(g, INK, -.75, .24, -.35, .05, -.35, -.05, -.75, -.24); if (CAL[q.cal]?.n === '120+' && q.t > .5 && q.t < 1.7) disc(g, '#ffb347', -1.2, 0, .7, .2); const z = CAL[q.cal ?? 1].sz; g.scale(z, z); disc(g, INK, .05, 0, .5, .24); disc(g, WP.mortar.c, .08, .02, .38, .15); }
   else { disc(g, '#ffb347', -.62, 0, .3, .1); line(g, INK, .24, -.45, 0, .35, 0); line(g, '#fff6e6', .13, -.4, 0, .1, 0); line(g, '#d8344a', .14, .18, 0, .35, 0); } g.restore();
 }
 function flag(c, x, y, h, col) { line(c, INK, .1, x, y, x, y + h); const k = Math.sin(now * 4 + x) * .08; poly(c, col, x, y + h, x - 1.1, y + h - .25 + k, x, y + h - .7); }
@@ -62,13 +68,14 @@ function drawTarget(e) {
   if (e.dead && !e.hq) { g.save(); g.translate(e.x, e.y); for (let i = 0; i < 7; i++) { const u = (i / 6 - .5) * e.w, h = .4 + (i * 37 % 5) * .16; poly(g, i % 2 ? '#2c2536' : '#4a3d48', u - .6, -.1, u - .2, h, u + .3, h * .7, u + .7, -.1); } disc(g, '#ff8a2b55', 0, .3, e.w * .3, .3); g.restore(); if (now - e.dead < 14 && Math.random() < .1) P('smoke', e.x + rr(-1, 1), e.y + .8, 0, 1.8, 2, .8); }
 }
 function drawCamp() {                                            // our side: bunker with a radio mast, sandbags, the weapons
-  g.save(); g.translate(-5, 0); rnd(g, '#4a3a55', -8, 0, 11, 3, .4); poly(g, '#65516f', -8, 3, 3, 3, 3.4, 3.4, -8, 3.4); rect(g, '#2a1f33', -2.6, 1.2, 4.2, .6); rect(g, '#ffd166', -2.4, 1.36, 1.3, .24); line(g, '#2a1f33', .16, 0, 3.4, 0, 8); const a = now * 1.4; line(g, '#fff6e6', .1, -Math.cos(a) * .9, 8, Math.cos(a) * .9, 8); disc(g, Math.sin(now * 5) > 0 ? '#5ce0c0' : '#1d7f78', 0, 8.35, .15); g.restore(); bags(g, 29, 3);
+  g.save(); g.translate(-5, 0); rnd(g, '#4a3a55', -8, 0, 11, 3, .4); poly(g, '#65516f', -8, 3, 3, 3, 3.4, 3.4, -8, 3.4); rect(g, '#2a1f33', -2.6, 1.2, 4.2, .6); rect(g, '#ffd166', -2.4, 1.36, 1.3, .24); line(g, '#2a1f33', .16, 0, 3.4, 0, 8); const a = now * 1.4; line(g, '#fff6e6', .1, -Math.cos(a) * .9, 8, Math.cos(a) * .9, 8); disc(g, Math.sin(now * 5) > 0 ? '#5ce0c0' : '#1d7f78', 0, 8.35, .15); g.restore(); bags(g, 30.6, 2); if (arty()) grove(); const mvg = mv ? Math.sin(now * 30) * .05 : 0;
   for (const k of WK) {
     if (!has(k)) continue; const l = own[k], t = look3(l), up = ammo[k] > 0 && !sal, two = l > 2 ? TWIN[k] : 0, A = aim[k].a * Math.PI / 180;
-    for (const dx of two ? [two, 0] : [0]) { g.save(); g.translate(WP[k].x + dx, 0); g.scale(SC, SC); ART[k](g, A, kick[k], t, up); g.restore(); }
-    if (sel === k && (state === 'play' || state === 'intro')) { const y = 5.4 + (calm ? 0 : Math.sin(now * 4) * .2); poly(g, WP[k].c, WP[k].x - .6, y + .8, WP[k].x + .6, y + .8, WP[k].x, y); }
+    for (const dx of two ? [two, 0] : [0]) { g.save(); g.translate(WP[k].x + dx + bx, mvg); if (mv && mv.to < mv.from && k !== 'mortar') { g.translate(0, 0); g.scale(-1, 1); } g.scale(SC, SC); ART[k](g, mv ? k === 'mortar' ? 1.2 : .12 : A, kick[k], t, up, CAL[cal].sz); g.restore(); }
+    if (sel === k && !mv && (state === 'play' || state === 'intro')) { const y = 5.4 + (calm ? 0 : Math.sin(now * 4) * .2); const x = WP[k].x + bx; poly(g, WP[k].c, x - .6, y + .8, x + .6, y + .8, x, y); }
   }
+  if (arty()) { drawGun(); bushes(); }
 }
-const TWIN = {mortar: 3, rocket: 5.4, guided: 0};                 // from level 3 on a second one stands behind (0 = no room)
-function iconW(cv2, k, lv) { const c = cv2.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 100); c.setTransform(k === 'mortar' ? 42 : 38, 0, 0, k === 'mortar' ? -42 : -38, 92, 92); k === 'eye' ? iconEye(c, lv) : ART[k](c, k === 'mortar' ? 1.1 : k === 'rocket' ? .5 : .55, 0, look3(lv)); }
+const TWIN = {mortar: 3, rocket: 5.4, guided: 0, gps: 0};                 // from level 3 on a second one stands behind (0 = no room)
+function iconW(cv2, k, lv) { const c = cv2.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 184, 100); c.setTransform(k === 'mortar' ? 42 : 38, 0, 0, k === 'mortar' ? -42 : -38, 92, 92); k === 'eye' ? iconEye(c, lv) : ART[k](c, k === 'mortar' ? 1.1 : k === 'rocket' ? .5 : .55, 0, look3(lv), true, k === 'mortar' ? CAL[cv2.closest('#cards') ? cal : 1].sz : 1); }
 function iconEye(c, lv) { for (const x of [-.62, .62]) { disc(c, INK, x, 1.05, .62, .66); disc(c, '#8c6f96', x, 1.05, .5, .54); disc(c, '#7fe9ff', x, 1.05, .34, .37); disc(c, '#ffffffb0', x - .1, 1.18, .1); } rect(c, INK, -.2, .85, .4, .35); for (let i = 0; i < lv; i++) disc(c, '#ffd166', -.4 + i * .4, .2, .12); }
