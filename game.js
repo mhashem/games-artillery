@@ -74,7 +74,7 @@ function hqHp(e) {                                               // a building: 
 }
 function hurt(e, d) { if (e.dead || !(d > 0)) return; e.hp -= d; e.flash = .14; if (e.hp > 0) { sfx.hit(); return; } die(e); }
 function die(e) {
-  e.hp = 0; e.dead = now || .001; stat.kills++; pop(e.x, e.y + e.h + 3, '+' + e.pts, '#fff6e6', 1.1); stat.pts += e.pts; if (lock === e) lock = null; if (shots.length + (sal ? 1 : 0) < 1) idle = 0;
+  e.hp = 0; e.dead = now || .001; stat.kills++; pop(e.x, e.y + e.h + 3, '\u200e+' + e.pts, '#fff6e6', 1.1); stat.pts += e.pts; if (lock === e) lock = null; if (shots.length + (sal ? 1 : 0) < 1) idle = 0;
   if (!e.hq) for (let i = 0; i < 7; i++) debris(e.x + rr(-e.w, e.w) / 2.6, e.y + rr(.4, e.h), rr(.4, 1.3), rr(.25, .6), i % 3 ? '#66704a' : '#2c2926', rr(-7, 7), rr(5, 13));
   if (e.boom) later(.17, e.x, e.y + 1, e.boom[0], e.boom[1] * e.max / TG[e.k].hp); else later(.12, e.x, e.y + 1, 3.5, 30); if (!calm && (e.boom || e.hq)) slow = .4; hud(true);
 }
