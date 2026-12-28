@@ -10,12 +10,13 @@ let turn = '', clock = 0, wait = 0;
 const turns = () => arty() && !!DIFF[own.diff].turns, ourTurn = () => !turns() || turn === 'us' || !spgs().length;
 const fired = () => { if (turns()) turn = 'fly'; };
 function give() { turn = 'us'; clock = DIFF[own.diff].clock; hud(); }
+const spotted = () => hid() ? !!dr.over : dr.saw > .8;            // in turns: among the trees only a drone right above us at the end of our turn counts
 function theirs() {                                              // their turn: the drone reports, then one gun answers if they know enough
-  turn = 'foe'; wait = 1; if (dr && !dr.dead && dr.saw > .8) fix = Math.min(1, fix + .5); if (dr) dr.saw = 0; const l = spgs(); if (!l.length) return; if (fix >= FO.see) salvoAt(l[turnG++ % l.length]); else if (!told.pass) { told.pass = 1; tip('العدو بعدو ما عرف مكاننا', 2); } hud();
+  turn = 'foe'; wait = 1; if (dr && !dr.dead && spotted()) fix = Math.min(1, fix + .5); if (dr) dr.saw = 0; const l = spgs(); if (!l.length) return; if (fix >= FO.see) salvoAt(l[turnG++ % l.length]); else if (!told.pass) { told.pass = 1; tip('العدو بعدو ما عرف مكاننا', 2); } hud();
 }
 function turnStep(dt) {
   if (!turns() || endT || !spgs().length) { turn = turns() ? 'us' : ''; clock = 0; return; }
-  if (turn === 'us') { if (clock > 0 && (clock -= dt) <= 0) { clock = 0; tip('خلص وقتك!', 1.6); theirs(); } }
+  if (turn === 'us') { if (!mv && clock > 0 && (clock -= dt) <= 0) { clock = 0; tip('خلص وقتك!', 1.6); theirs(); } }
   else if (turn === 'fly') { if (!shots.length && !sal && !booms.length) theirs(); }
   else if (turn === 'foe' && !inc.length && (wait -= dt) <= 0) give();
 }
@@ -26,12 +27,13 @@ function foeBuild() { bx = 0; mv = null; rest = fix = tok = turnG = 0; hp = 100;
 function heard(n) { if (!arty() || !spgs().length) return; const was = fix; fix = Math.max(fix, Math.min(FO.ear, fix + n * (hid() ? FO.hush : 1))); if (was < FO.see && fix >= FO.see) tok = Math.max(tok, FO.first); }
 function move() {                                                // the whole battery drives to its other place; the aim is corrected so that shots still land where they did
   if (state === 'intro') skipIntro(); if (state !== 'play' || !arty() || mv || rest > 0 || sal || endT || !ourTurn()) return false;
-  const l = {}; for (const k of ['mortar', 'rocket']) if (has(k)) l[k] = fly(k, aim[k].a, aim[k].v).x;
+  const l = {}; for (const k of ['mortar', 'rocket']) if (has(k)) { const G = goals[k], A = aim[k]; l[k] = G && G.a === A.a && G.v === A.v ? G.x : fly(k, A.a, A.v).x; }
   mv = {from: bx, to: bx ? 0 : FO.back, t: 0, l}; lookX = null; hiss(1.6, 300, .3, 'lowpass', 160); hud(); return true;
 }
 function arrive() {
-  bx = mv.to; const l = mv.l; mv = null; rest = turns() ? 0 : FO.rest; fix = 0; trail = {}; preKey = '';
-  for (const k in l) { let [lo, hi] = [WP[k].v[0], topV(k)]; if (fly(k, aim[k].a, hi).x <= l[k]) lo = hi; for (let i = 0; i < 15 && hi > lo; i++) { const m = (lo + hi) / 2; fly(k, aim[k].a, m).x < l[k] ? lo = m : hi = m; } aim[k].v = Math.round(hi * 1000) / 1000; }
+  bx = mv.to; if (dr) dr.saw = 0; let far = false; const l = mv.l; mv = null; rest = turns() ? 0 : FO.rest; fix = 0; trail = {}; preKey = '';
+  for (const k in l) { let [lo, hi] = WP[k].v; const A = aim[k]; if (fly(k, A.a, hi).x <= l[k]) lo = hi; for (let i = 0; i < 15 && hi > lo; i++) { const m = (lo + hi) / 2; fly(k, aim[k].a, m).x < l[k] ? lo = m : hi = m; } A.want = Math.round(hi * 1000) / 1000; A.v = A.set = Math.min(A.want, topV(k)); goals[k] = {x: l[k], a: A.a, v: A.v}; if (k === sel && fly(k, A.a, A.v).x < l[k] - 3) far = true; }
+  if (far) tip(sel === 'mortar' && cal < 3 ? 'من هون الهاون ما بيوصل. كبّر الحجم أو غيّر الزاوية' : 'من هون ما بيوصل. غيّر الزاوية', 3.5);
   if (turns() && spgs().length) theirs();
 }
 function foeStep(dt) {
@@ -46,7 +48,7 @@ function foeStep(dt) {
   droneStep(dt); turnStep(dt);
 }
 function salvoAt(e) {
-  const g = e.spg, x = bx + FO.mid + rr(-1, 1) * (1 - fix) * FO.wide, y0 = e.y + 3.4, x0 = e.x - 3.5, T = cl(Math.sqrt(8 * (topOf(0, x0) + 14 - y0 / 2) / GR), 5.2, 8);
+  lookX = null; const g = e.spg, x = bx + FO.mid + rr(-1, 1) * (1 - fix) * FO.wide, y0 = e.y + 3.4, x0 = e.x - 3.5, T = cl(Math.sqrt(8 * (topOf(0, x0) + 14 - y0 / 2) / GR), 5.2, 8);
   for (let i = 0; i < (g.burst || 1); i++) inc.push({e, w: .3 + i * .55, t: 0, T, x0, y0, x1: x + (i ? rr(-6, 6) : 0), dmg: g.dmg * DIFF[own.diff].dmg, rad: g.rad});
   e.cd2 = g.cd; tok = M.gap * .85 * rr(.9, 1.2); stat.foe = (stat.foe || 0) + 1; if (e.x1 !== undefined) e.go = 1, e.wait = 2.5;
   if (!told.inc) { told.inc = 1; tip(turns() ? 'كشفوك! بدورك فيك تضرب أو «تنقل» لمكان تاني' : 'كشفوك! كبوس «انقل» قبل ما توصل القذيفة', 4.5); }
@@ -66,7 +68,7 @@ function droneStep(dt) {
   const tx = bx + FO.mid + Math.sin(o.t * .55) * 10, ty = 9 + Math.sin(o.t * 1.3) * .5; o.vx += cl(cl((tx - o.x) * 1.5, -15, 15) - o.vx, -20 * dt, 20 * dt); o.x += o.vx * dt; o.y += (ty - o.y) * Math.min(1, dt * 1.2);
   o.over = !mv && Math.abs(o.x - bx - FO.mid) < (hid() ? FO.eyeIn : FO.eye); if (o.over) o.saw = (o.saw || 0) + dt; if (o.over && !mv && !turns() && spgs().length) { const was = fix; fix = Math.min(1, fix + FO.drone * dt); if (was < FO.see && fix >= FO.see) tok = Math.max(tok, FO.first); }
 }
-const gunAt = () => [bx - 1.6, 1.9];                              // the soldier with the anti-drone gun walks with the battery
+const gunAt = () => [bx + 1.7, 1.9];                              // the soldier with the anti-drone gun walks with the battery
 function flak() {                                                // one beam: the drone loses its signal, the second time it falls
   if (state !== 'play' || !dr || dr.dead || mg.cd > 0 || mv || Math.abs(dr.x - bx) > 62) return false; const GUN = gunAt(); mg.cd = FO.load; mg.fl = .3; mg.a = Math.atan2(dr.y - GUN[1], dr.x - GUN[0]); const ok = R() < FO.hit;
   mg.to = [dr.x + (ok ? 0 : rr(-3, 3)), dr.y + (ok ? 0 : rr(1, 3))]; tone(900, 1500, .28, .16, 'sawtooth');

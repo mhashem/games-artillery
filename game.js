@@ -2,6 +2,8 @@
 /* ---------- state ---------- */
 let state = 'menu', level = 1, M = ST[0], tgs = [], shots = [], tracers = [], sal = null, sel = 'mortar', ammo = {}, full = {}, cool = {}, kick = {}, endT = 0, idle = 0, lock = null, sum = 0, intro = 0;
 let away = false;                                                // the player went back to aiming: only a guided missile takes the view again
+let hello = null;                                                // the new size of the mortar, told when nothing else is being said
+let goals = {};                                                  // where the aim of a weapon should land after a move, {x, a, v}: holds until the player changes a or v
 let cal = 1;                                                     // size of the mortar, an index of CAL
 let follow = null, hold = 0, holdAt = [0, 0], lookX = null, trail = {}, aim = {}, stat = {}, ptr = {on: false}, tipT = 0, bigT = 0, rep = 0, preview = null, preKey = '';
 const fresh = () => ({mortar: 1, rocket: 1, guided: 1, gps: 1, diff: 0, eye: 0, gold: 0, max: 1, stars: {}, mute: false}); let own = fresh();
@@ -14,7 +16,7 @@ function load(sv) {                                              // anything mis
 const has = k => (full[k] || 0) > 0, left = () => tgs.filter(e => !e.dead);
 const canCal = i => level >= CAL[i].lv, cost = k => k === 'mortar' ? CAL[cal].cost : 1, topV = k => k === 'mortar' ? CAL[cal].top : WP[k].v[1];
 const usable = k => k === 'mortar' ? has(k) && CAL.some((c, i) => canCal(i) && c.cost <= ammo.mortar) : ammo[k] > 0 && (k !== 'gps' || left().some(e => okT(k, e))), shotsOf = k => Math.floor((ammo[k] || 0) / cost(k));
-function setCal(i) { if (!canCal(i) || !has('mortar')) return false; cal = i; aim.mortar.v = Math.min(aim.mortar.v, CAL[i].top); return true; }
+function setCal(i) { if (!canCal(i) || !has('mortar')) return false; const A = aim.mortar, G = goals.mortar, ok = G && G.a === A.a && G.v === A.v; if (A.v !== A.set) A.want = A.v; cal = i; A.v = A.set = Math.min(A.want, CAL[i].top); if (ok) G.v = A.v; return true; }   // want = the power the player chose: a small size on the way does not lose it
 const spec = k => { const l = own[k], w = k === 'mortar' ? {...WP.mortar, ...CAL[cal], n: 1} : WP[k]; return {...w, pow: w.pow * gain.pow(l), rad: w.rad * gain.rad(l), n: k === 'rocket' ? w.salvo + 2 * gain.more(l) : 1}; };
 const see = () => Math.min(1, M.see + own.eye * .1), rad = a => a * Math.PI / 180;
 
@@ -28,7 +30,7 @@ function fly(k, a, v) {                                          // where a shot
 }
 function fire() {
   if (state === 'intro') skipIntro(); if (state !== 'play' || endT || cool[sel] > 0 || sal || mv || !ourTurn()) return false;
-  if (sel === 'mortar') while (cost(sel) > ammo.mortar) { const i = CAL.findLastIndex((c, i) => canCal(i) && c.cost <= ammo.mortar); if (i < 0) break; setCal(i); tip('الذخيرة بتكفّي بس لـ' + CAL[i].the, 2); }   // the bigger one is too expensive now
+  if (sel === 'mortar') while (cost(sel) > ammo.mortar) { const i = CAL.findLastIndex((c, i) => canCal(i) && c.cost <= ammo.mortar); if (i < 0) break; setCal(i); tip('الذخيرة بتكفّي بس لـ' + CAL[i].the + '. زبّط واضرب', 3); hud(true); return false; }   // the bigger one is too expensive now
   if (!usable(sel)) { tip(ammo[sel] > 0 ? 'ما في هدف واقف للـGPS' : 'خلصت ذخيرة ' + WP[sel].n, 1.6); return false; }
   const k = sel, q = spec(k), A = {...aim[k]}, gr = {k, n: q.n, left: q.n, sum: 0, cnt: 0, hits: 0}; ammo[k] -= cost(k); cool[k] = q.load; heard(q.loud); fired(); lookX = null; ptr.on = false; away = false; sum += k === 'mortar' ? cost(k) / 2 : WP[k].w; stat.shots++; idle = 0; trail[k] = [];
   if (k === 'rocket') { sal = {left: q.n, w: 0, A, q, gr, T: fly(k, A.a, A.v).t}; if (!isG(follow?.k)) { hold = 0; follow = null; } }
@@ -102,12 +104,12 @@ function build(L) {
   level = L; M = ST[L - 1]; theme = TH[(L - 1) % TH.length]; hillsP = [[-100, 0], [32, 0], ...M.g]; LEN = M.g[M.g.length - 1][0] + 15;
   cells = []; houses = []; parts = []; scars = []; pops = []; booms = []; shots = []; tracers = []; tgs = []; sal = follow = lock = lookX = preview = null; preKey = ''; hold = endT = idle = shake = slow = sum = rep = 0; trail = {}; stat = {shots: 0, kills: 0, pts: 0, down: 0}; newWorld();
   const T = 1 + (L - 1) * TOUGH; for (const [k, x, o] of M.t) { const d = TG[k], e = {k, ...d, x, y: gyAt(x), hp: d.hp * T, max: d.hp * T, flash: 0, cd: 1, fl: 0}; if (d.house) { e.hq = house(x - 3.5 * S, o || 1, T); e.y = e.hq.y; e.h = (o || 1) * 4 * S + 2; e.hp = e.max = 1; e.was = 1; } if (d.move) Object.assign(e, {x0: Math.min(x, o), x1: Math.max(x, o), dir: o > x ? 1 : -1, wait: 1}); if (d.spg) e.cd2 = 0; tgs.push(e); }
-  WK.forEach((k, i) => { full[k] = M.a[i] ? (M.a[i] + (k === 'rocket' ? 0 : gain.more(own[k]))) * (i ? 1 : 2) : 0; ammo[k] = full[k]; cool[k] = kick[k] = 0; aim[k] = {a: WP[k].a0, v: WP[k].v0}; }); if (!has(sel)) sel = WK.find(has); cal = 1; foeBuild(); MX0 = arty() ? 56 : 12;
+  WK.forEach((k, i) => { full[k] = M.a[i] ? (M.a[i] + (k === 'rocket' ? 0 : gain.more(own[k]))) * (i ? 1 : 2) : 0; ammo[k] = full[k]; cool[k] = kick[k] = 0; aim[k] = {a: WP[k].a0, v: WP[k].v0}; }); if (!has(sel)) sel = WK.find(has); cal = 1; goals = {}; hello = null; foeBuild(); MX0 = arty() ? 56 : 12;
   trees = []; clouds = []; for (let i = 0, x = 36; x < LEN + 40; i++, x += 4 + (i * 7 % 9)) if (!M.t.some(([k, a, b]) => x > a - 7 && x < (TG[k].move ? b : a) + 7 || TG[k].move && b < a && x > b - 7 && x < a + 7)) trees.push({x, h: 2.4 + (i * 5 % 7) * .4, k: i % 3}); for (let i = 0; i < LEN / 9; i++) clouds.push({x: rr(-30, LEN + 40), y: rr(34, 130), r: rr(3, 7)});
   resize();
 }
 function start(L) { hideAll(); build(cl(L, 1, ST.length)); state = 'intro'; intro = 0; $('hud').hidden = false; cards(); resize(); const e = tgs[tgs.length >> 1]; cam.x = e.x; cam.y = e.y + 7; cam.z = .75; big('مرحلة ' + L + '\n' + M.n); tip(null); hud(true); }
-function skipIntro() { if (state !== 'intro') return; state = 'play'; const c = CAL.find(c => c.lv === level && c.hello); if (M.tip) tip(M.tip, 8); if (c) setTimeout(() => state === 'play' && c.lv === level && tip(c.hello + '. الزر حدّ القوة', 7), M.tip ? 8200 : 0); hud(true); }
+function skipIntro() { if (state !== 'intro') return; state = 'play'; const c = CAL.find(c => c.lv === level && c.hello); if (M.tip) tip(M.tip, 8); hello = c || null; hud(true); }
 const grade = () => { const t = WK.reduce((a, k) => a + full[k] * (k === 'mortar' ? .5 : WP[k].w), 0), r = 1 - sum / t; return r >= .45 && hp >= 50 ? 3 : r >= .2 ? 2 : 1; };   // stars: share of the ammunition that is left; 3 only with half of the battery whole
 function win() {
   const st = grade(), was = own.stars[level] || 0, pay = Math.round((100 + level * 15) * (was ? .25 : 1) * DIFF[own.diff].pay) + Math.max(0, st - was) * 40; own.gold += pay; own.stars[level] = Math.max(st, was); own.max = Math.max(own.max, Math.min(ST.length, level + 1)); stat.pay = pay; state = 'won'; store.set(); sfx.win(); dialog('won', st);
@@ -122,8 +124,9 @@ function step(dt) {
   if (sal && (sal.w -= dt) <= 0) { sal.w = .13; const two = own.rocket > 2 && sal.left % 2; shoot('rocket', sal.A, sal.q, sal.gr, two ? TWIN.rocket : 0); if (--sal.left <= 0) sal = null; }
   if (state === 'play') foeStep(dt); for (const o of [...shots]) if (!o.dead) stepShot(o, dt);
   for (const b of [...booms]) if ((b.t -= dt) <= 0) { booms.splice(booms.indexOf(b), 1); blast(b.x, b.y, b.rad, b.pow, .5); }
-  if (state !== 'play') return; if (!left().length) { if (!endT) endT = now + 1.7; if (now > endT && !booms.length) win(); return; }
-  if (shots.length || sal || booms.length || WK.some(usable)) idle = 0; else if ((idle += dt) > 2.2) lose();
+  if (state !== 'play') return; if (hello && tipT <= 0 && !shots.length && !sal && !inc.length) { tip(hello.hello + '. الزر حدّ القوة', 7); hello = null; }
+  if (!left().length) { if (!endT) endT = now + 1.7; if (now > endT && !booms.length) win(); return; }
+  if (shots.length || sal || booms.length || WK.some(usable) || ammo.gps > 0 && left().some(e => e.spg)) idle = 0; else if ((idle += dt) > 2.2) lose();
 }
 const speedUp = () => state === 'play' && shots.length && !inc.length && !dr && !ptr.on && follow && follow.t > .8 && !left().some(e => Math.abs(e.x - follow.x) < 32) ? 1.8 : 1;   // the long middle of a flight runs faster
 let acc = 0, hudT = 0, last = 0;
